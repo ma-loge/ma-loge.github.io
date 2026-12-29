@@ -41,12 +41,12 @@ await page.goto(base);
 await etape('première ouverture', async () => {
   await voir('Bienvenue'); await voir('Et côté poids ?');
   await vue('bienvenue');
-  await page.fill('#prenom', 'Camille');
+  if (await page.locator('#prenom').count()) throw new Error('l’accueil ne doit plus demander le prénom');
   await page.locator('.but input[value="perdre"]').check();
   await page.fill('#naissance', '1985'); await page.fill('#taille', '165'); await page.fill('#poids', '80'); await page.fill('#obj', '72');
   await page.locator('#scroll').evaluate(el => { el.scrollTop = 420; }); await vue('bienvenue-mesures');
   await bouton('C’est parti');
-  await voir('Bonjour Camille'); await voir('Ma cave'); await voir('Salle 1 sur 7'); await voir('Café-concert dans 140');          // la première pesée compte déjà pour 10
+  await voir('Bonjour Tizi Ana'); await voir('Ma cave'); await voir('Salle 1 sur 7'); await voir('Café-concert dans 140');          // la première pesée compte déjà pour 10
 });
 await etape('accueil', async () => {
   await vue('accueil');
@@ -131,7 +131,7 @@ await etape('sans parler de poids', async () => {
 await etape('sauvegarde : export puis import', async () => {
   const data = await page.evaluate(() => { const m = JSON.parse(localStorage.getItem('tz1:local')).S; return JSON.stringify({ application: 'Tizi Ana', profil: m.profile, corps: m.body, menus: m.plan, mes_aliments: m.foods, journal: m.days, tournee: m.rang, taches: m.taches, chansons: m.chansons, scene: m.scene }); });
   await toucher('#gear'); await bouton('Importer'); await page.fill('#import-t', data); await bouton('Lire ce texte'); await voir('Vérifie avant d’importer'); await vue('import'); await bouton('Importer'); await page.waitForTimeout(400);
-  await voir('Bonjour Camille'); await voir('Salle 3 sur 7');
+  await voir('Bonjour Tizi Ana'); await voir('Salle 3 sur 7');
   const apres = await page.evaluate(() => JSON.parse(localStorage.getItem('tz1:local')).S);
   if (apres.taches.l.length !== 3 || apres.chansons.l.length !== 1 || apres.chansons.idees.length !== 2 || !apres.scene.a['haut:mauve']) throw new Error('import incomplet : ' + JSON.stringify([apres.taches.l.length, apres.chansons.l.length, apres.chansons.idees.length, apres.scene.a]));
 });

@@ -50,7 +50,11 @@ await etape('première ouverture', async () => {
 });
 await etape('accueil', async () => {
   await vue('accueil');
-  await toucher('.tuile[data-a="verre"]'); await toucher('.tuile[data-a="verre"]');
+  if (await page.locator('.tuile [data-a="verre-moins"]').count()) throw new Error('rien à retirer tant qu’aucun verre n’est noté');
+  await toucher('.tuile [data-a="verre"]'); await toucher('.tuile [data-a="verre"]');
+  const plus = await page.locator('.tuile .plus').boundingBox(); await page.mouse.click(plus.x + plus.width / 2, plus.y + plus.height / 2); await page.waitForTimeout(220);   // un appui sur la pastille « plus » ajoute aussi
+  await voir('3 verres sur 8');
+  await toucher('.tuile [data-a="verre-moins"]');                                                                             // un appui de trop se rattrape
   await voir('2 verres sur 8');
   await page.locator('#scroll').evaluate(el => { el.scrollTop = 520; }); await vue('accueil-suite');
   await bouton('Mangé'); await voir('1 repas noté');

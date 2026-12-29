@@ -1,0 +1,16 @@
+{
+  "name": "tizi-ana",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tizi Ana : repas, tâches, chansons et tournée. Les données restent sur le téléphone.",
+  "scripts": {
+    "build": "SITE=../ node build.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "6.0.2",
+    "@fontsource-variable/fredoka": "6.0.0",
+    "@fontsource-variable/outfit": "6.0.0",
+    "@fontsource/poppins": "6.0.0",
+    "lucide-static": "1.96.0"
+  }
+}

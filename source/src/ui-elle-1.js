@@ -144,17 +144,23 @@ function carteScene() {
     + '<span class="meter" style="--v:' + t.pct.toFixed(1) + '" role="img" aria-label="' + (t.suivant ? Math.round(t.pct) + ' % du chemin vers la salle suivante' : 'Dernière salle atteinte') + '"><i></i></span>'
     + '<div class="scene-l"><b class="num">' + nf(t.total) + ' ' + (t.total > 1 ? 'applaudissements' : 'applaudissement') + '</b><span class="sub num">' + (t.suivant ? esc(nomCourt(t.suivant.nom)) + ' dans ' + nf(t.suivant.manque) : t.bis ? pl(t.bis, 'soir', 'soirs') + ' à guichets fermés' : 'Tu es tout en haut de l’affiche') + '</span></div></div></section>';
 }
+/* L'eau sur l'accueil : des verres à toucher, comme dans le journal. Toucher un verre remplit jusqu'à lui ; toucher le dernier verre plein le retire. */
+function eauAccueil(d, day, cj, se) {
+  const ml = (day && day.eau) || 0, n = Math.round(cj.eau / 250), verres = Math.floor(ml / 250);
+  let h = '<div class="tuile large eau"><div class="tete"><span>' + ic('droplet') + 'Eau</span><b class="num">' + pl(verres, 'verre', 'verres') + ' sur ' + n + '</b></div><div class="glasses" role="group" aria-label="Verres d’eau de 25 cl">';
+  for (let i = 1; i <= n; i++) h += '<button class="glass" data-a="eau" data-d="' + d + '" data-n="' + i + '" aria-pressed="' + (ml >= i * 250) + '" aria-label="' + i + ' verre' + (i > 1 ? 's' : '') + '"></button>';
+  return h + '</div><small class="num">' + (se.auj ? (se.n > 1 ? 'Cible atteinte, ' + se.n + ' jours de suite' : 'Cible atteinte') : verres ? 'Touche le dernier verre plein pour le retirer' : se.n ? 'Série de ' + pl(se.n, 'jour', 'jours') + ' en jeu' : 'Touche un verre pour le remplir') + '</small></div>';
+}
 VIEWS.accueil = () => {
   const d = TODAY, p = S.profile, day = S.days[d], cj = cibleJour(TG), tot = totalJour(day), reste = Math.round(cj.k - tot.k), rn = repasNotes(day);
-  const verres = Math.floor(((day && day.eau) || 0) / 250), vc = Math.round(cj.eau / 250), se = SERIES.eau, sc = SERIES.crea;
+  const sc = SERIES.crea;
   const rt = rangerTaches((S.taches && S.taches.l) || [], d), tf = rt.auj.filter(t => tacheFaite(t, d)).length, afaire = rt.auj.filter(t => !tacheFaite(t, d));
   let h = '<div class="salut"><p>' + cap(fmtLong(d)) + '</p><h2>Bonjour' + (p.prenom ? ' ' + esc(p.prenom) : '') + ECLATS + '</h2></div>' + carteScene();
 
-  h += '<section class="sec" style="margin-top:22px"><div class="sec-h"><h2>Aujourd’hui</h2><button class="link num" data-a="semaine">' + TOUR.semaine.pts + ' sur 100 cette semaine</button></div><div class="tuiles">'
+  h += '<section class="sec" style="margin-top:22px"><div class="sec-h"><h2>Aujourd’hui</h2><button class="link num" data-a="semaine">' + TOUR.semaine.pts + ' sur 100 cette semaine</button></div><div class="tuiles">' + eauAccueil(d, day, cj, SERIES.eau)
     + '<button class="tuile" data-a="go" data-tab="repas" data-sub="journal"><span>' + ic('utensils') + 'Repas</span><b class="num">' + (rn ? pl(rn, 'repas noté', 'repas notés') : 'Rien de noté') + '</b><small class="num">' + (reste >= 0 ? 'Reste ' + nf(reste) + ' kcal' : nf(-reste) + ' kcal au-dessus du repère') + '</small></button>'
-    + '<div class="tuile eau"><button class="tuile-fond" data-a="verre" aria-label="Eau : ' + pl(verres, 'verre', 'verres') + ' sur ' + vc + '. Ajouter un verre"></button><span>' + ic('droplet') + 'Eau<i class="plus">' + ic('plus', 's') + '</i></span><b class="num">' + pl(verres, 'verre', 'verres') + ' sur ' + vc + '</b><small class="num">' + (se.auj ? (se.n > 1 ? 'Cible atteinte, ' + se.n + ' jours de suite' : 'Cible atteinte') : se.n ? 'Série de ' + pl(se.n, 'jour', 'jours') + ' en jeu' : 'Touche pour ajouter') + '</small>' + (verres ? '<button class="moins" data-a="verre-moins" aria-label="Retirer un verre">' + ic('minus', 's') + '</button>' : '') + '</div>'
     + '<button class="tuile" data-a="go" data-tab="taches"><span>' + ic('list-checks') + 'Tâches</span><b class="num">' + (rt.auj.length ? tf + ' sur ' + rt.auj.length + (tf > 1 ? ' faites' : ' faite') : 'Rien de prévu') + '</b><small>' + esc(afaire.length ? afaire[0].t : rt.auj.length ? 'Tout est barré' : 'Ajoute ta première tâche') + '</small></button>'
-    + '<button class="tuile" data-a="go" data-tab="chansons"><span>' + ic('music') + 'Mes chansons</span><b class="num">' + pl(sc.faites, 'séance', 'séances') + ' sur ' + sc.prevues + '</b><small>' + (sc.n > 1 ? sc.n + ' semaines de suite' : 'Cette semaine') + '</small></button></div></section>';
+    + '<button class="tuile large" data-a="go" data-tab="chansons"><span>' + ic('music') + 'Mes chansons</span><b class="num">' + pl(sc.faites, 'séance', 'séances') + ' sur ' + sc.prevues + '</b><small>' + (sc.n > 1 ? sc.n + ' semaines de suite' : 'Cette semaine') + '</small></button></div></section>';
 
   /* À suivre : le prochain repas prévu */
   const pj = planJour(d), meals = (day && day.meals) || {};
@@ -172,19 +178,6 @@ VIEWS.accueil = () => {
 
   if (afaire.length) h += '<section class="sec"><div class="sec-h"><h2>À faire aujourd’hui</h2><button class="link" data-a="go" data-tab="taches">Tout voir</button></div>' + afaire.slice(0, 3).map(tacheHtml).join('') + '</section>';
   return h + rappelsAvis();
-};
-ACTIONS.verre = () => {
-  const d = TODAY, cible = cibleEau(d), avant = (S.days[d] && S.days[d].eau) || 0;
-  if (avant >= 6000) return toast('Six litres, c’est déjà beaucoup pour une journée.');
-  if (!mutate('days/' + d, day => { day.eau = (day.eau || 0) + 250; day.ec = cible; })) return;
-  toast(avant < cible && avant + 250 >= cible ? 'Cible d’eau atteinte' : 'Un verre de plus');
-};
-/* Un appui de trop se rattrape : le petit « moins » de la tuile retire un verre. */
-ACTIONS['verre-moins'] = () => {
-  const d = TODAY, avant = (S.days[d] && S.days[d].eau) || 0;
-  if (avant <= 0) return;
-  if (!mutate('days/' + d, day => { day.eau = Math.max(0, (day.eau || 0) - 250); day.ec = cibleEau(d); })) return;
-  toast('Un verre retiré');
 };
 
 /* ---------- Cette semaine : d'où viennent les applaudissements ---------- */

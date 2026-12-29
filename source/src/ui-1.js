@@ -391,7 +391,7 @@ function eauBloc(d, day, cj) {
   for (let i = 1; i <= n; i++) h += '<button class="glass" data-a="eau" data-d="' + d + '" data-n="' + i + '" aria-pressed="' + (ml >= i * 250) + '" aria-label="' + i + ' verre' + (i > 1 ? 's' : '') + '"></button>';
   return h + '</div><span class="hint">Un verre vaut 25 cl. Touche le dernier verre plein pour le retirer.</span></div>';
 }
-ACTIONS.eau = el => { const d = el.dataset.d, n = +el.dataset.n; mutate('days/' + d, day => { const cur = day.eau || 0; day.eau = cur === n * 250 ? (n - 1) * 250 : n * 250; day.ec = cibleEau(d); }); };      // ec : la cible de ce jour-là, gardée pour la série et les applaudissements
+ACTIONS.eau = el => { const d = el.dataset.d, n = +el.dataset.n, cible = cibleEau(d), avant = (S.days[d] && S.days[d].eau) || 0; let apres = avant; if (mutate('days/' + d, day => { const cur = day.eau || 0; apres = day.eau = cur === n * 250 ? (n - 1) * 250 : n * 250; day.ec = cible; }) && avant < cible && apres >= cible) toast('Cible d’eau atteinte'); };      // ec : la cible de ce jour-là, gardée pour la série et les applaudissements
 
 /* ---------- Mètre ruban ---------- */
 let tapeVu = false;

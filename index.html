@@ -498,6 +498,13 @@ code.k{border-radius:6px}
 .tuile>span .ic{width:18px;height:18px;color:var(--accent)}
 .tuile .plus{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--bouton);color:var(--sur-bouton)}
 .tuile .plus .ic{color:inherit;width:14px;height:14px;stroke-width:3}
+.tuile.eau{cursor:default}
+.tuile-fond{appearance:none;position:absolute;inset:0;padding:0;border:0;border-radius:inherit;background:none;cursor:pointer}
+.tuile.eau>span,.tuile.eau>b,.tuile.eau>small{pointer-events:none}
+.tuile .moins{appearance:none;position:absolute;top:10px;right:46px;display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:50%;background:none;border:1.5px solid var(--bouton);color:var(--ink);cursor:pointer}
+.tuile .moins::before{content:"";position:absolute;inset:-10px}
+.tuile .moins .ic{width:14px;height:14px;stroke-width:3}
+.tuile .moins:active{opacity:.6}
 .tuile b{font-size:17px;font-weight:600;line-height:1.25}
 .tuile small{font-size:12px;color:var(--discret);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 

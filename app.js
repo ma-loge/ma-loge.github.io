@@ -1499,7 +1499,7 @@ const fmtLong = iso => dateOf(iso).toLocaleDateString('fr-FR', { weekday: 'long'
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const pl = (n, un, des) => n + ' ' + (n > 1 ? des : un);
 const VIEWS = {}, ACTIONS = {}, CHANGES = {}, INPUTS = {}, FORMS = {}, SHEETS = {};
-const VERSION = '29 décembre 2026 (4f341888)';
+const VERSION = '29 décembre 2026 (c358b638)';
 
 /* ---------- État ---------- */
 const S = { profile: null, plan: null, body: null, foods: null, rang: null, taches: null, chansons: null, scene: null, days: {} };
@@ -2634,7 +2634,7 @@ VIEWS.accueil = () => {
 
   h += '<section class="sec" style="margin-top:22px"><div class="sec-h"><h2>Aujourd’hui</h2><button class="link num" data-a="semaine">' + TOUR.semaine.pts + ' sur 100 cette semaine</button></div><div class="tuiles">'
     + '<button class="tuile" data-a="go" data-tab="repas" data-sub="journal"><span>' + ic('utensils') + 'Repas</span><b class="num">' + (rn ? pl(rn, 'repas noté', 'repas notés') : 'Rien de noté') + '</b><small class="num">' + (reste >= 0 ? 'Reste ' + nf(reste) + ' kcal' : nf(-reste) + ' kcal au-dessus du repère') + '</small></button>'
-    + '<button class="tuile" data-a="verre" aria-label="Eau : ' + pl(verres, 'verre', 'verres') + ' sur ' + vc + '. Ajouter un verre"><span>' + ic('droplet') + 'Eau<i class="plus">' + ic('plus', 's') + '</i></span><b class="num">' + pl(verres, 'verre', 'verres') + ' sur ' + vc + '</b><small class="num">' + (se.auj ? (se.n > 1 ? 'Cible atteinte, ' + se.n + ' jours de suite' : 'Cible atteinte') : se.n ? 'Série de ' + pl(se.n, 'jour', 'jours') + ' en jeu' : 'Touche pour ajouter') + '</small></button>'
+    + '<div class="tuile eau"><button class="tuile-fond" data-a="verre" aria-label="Eau : ' + pl(verres, 'verre', 'verres') + ' sur ' + vc + '. Ajouter un verre"></button><span>' + ic('droplet') + 'Eau<i class="plus">' + ic('plus', 's') + '</i></span><b class="num">' + pl(verres, 'verre', 'verres') + ' sur ' + vc + '</b><small class="num">' + (se.auj ? (se.n > 1 ? 'Cible atteinte, ' + se.n + ' jours de suite' : 'Cible atteinte') : se.n ? 'Série de ' + pl(se.n, 'jour', 'jours') + ' en jeu' : 'Touche pour ajouter') + '</small>' + (verres ? '<button class="moins" data-a="verre-moins" aria-label="Retirer un verre">' + ic('minus', 's') + '</button>' : '') + '</div>'
     + '<button class="tuile" data-a="go" data-tab="taches"><span>' + ic('list-checks') + 'Tâches</span><b class="num">' + (rt.auj.length ? tf + ' sur ' + rt.auj.length + (tf > 1 ? ' faites' : ' faite') : 'Rien de prévu') + '</b><small>' + esc(afaire.length ? afaire[0].t : rt.auj.length ? 'Tout est barré' : 'Ajoute ta première tâche') + '</small></button>'
     + '<button class="tuile" data-a="go" data-tab="chansons"><span>' + ic('music') + 'Mes chansons</span><b class="num">' + pl(sc.faites, 'séance', 'séances') + ' sur ' + sc.prevues + '</b><small>' + (sc.n > 1 ? sc.n + ' semaines de suite' : 'Cette semaine') + '</small></button></div></section>';
 
@@ -2660,6 +2660,13 @@ ACTIONS.verre = () => {
   if (avant >= 6000) return toast('Six litres, c’est déjà beaucoup pour une journée.');
   if (!mutate('days/' + d, day => { day.eau = (day.eau || 0) + 250; day.ec = cible; })) return;
   toast(avant < cible && avant + 250 >= cible ? 'Cible d’eau atteinte' : 'Un verre de plus');
+};
+/* Un appui de trop se rattrape : le petit « moins » de la tuile retire un verre. */
+ACTIONS['verre-moins'] = () => {
+  const d = TODAY, avant = (S.days[d] && S.days[d].eau) || 0;
+  if (avant <= 0) return;
+  if (!mutate('days/' + d, day => { day.eau = Math.max(0, (day.eau || 0) - 250); day.ec = cibleEau(d); })) return;
+  toast('Un verre retiré');
 };
 
 /* ---------- Cette semaine : d'où viennent les applaudissements ---------- */

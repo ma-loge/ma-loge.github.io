@@ -1499,7 +1499,7 @@ const fmtLong = iso => dateOf(iso).toLocaleDateString('fr-FR', { weekday: 'long'
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const pl = (n, un, des) => n + ' ' + (n > 1 ? des : un);
 const VIEWS = {}, ACTIONS = {}, CHANGES = {}, INPUTS = {}, FORMS = {}, SHEETS = {};
-const VERSION = '29 décembre 2026 (7133b92c)';
+const VERSION = '29 décembre 2026 (4f341888)';
 
 /* ---------- État ---------- */
 const S = { profile: null, plan: null, body: null, foods: null, rang: null, taches: null, chansons: null, scene: null, days: {} };
@@ -2582,9 +2582,10 @@ function lireMesures(f, but) {
   if (v.obj != null && v.obj / Math.pow(v.taille / 100, 2) < 18.5) return toast('Ce poids visé correspond à un IMC sous 18,5. Choisis un objectif plus haut, ou parles-en à un médecin.');
   return v;
 }
+const NOM_DE_SCENE = 'Tizi Ana';          // le nom que l'appli emploie d'office : l'accueil ne le demande pas (il reste modifiable dans les réglages)
 function viewBienvenue() {
   return '<section class="welcome"><div class="salut"><h2>Bienvenue' + ECLATS + '</h2></div><p style="max-width:60ch">Ton appli à toi : tes repas, tes tâches, tes chansons, et une tournée qui avance avec ta régularité. Tout ce que tu notes reste sur ce téléphone.</p>'
-    + '<form data-f="bienvenue">' + fld('prenom', 'Ton prénom (facultatif)', '')
+    + '<form data-f="bienvenue">'
     + '<h3 style="margin-top:22px">Et côté poids ?</h3><p class="hint" style="margin:4px 0 10px">C’est toi qui décides, et tu pourras changer d’avis dans les réglages. Ta tournée avance de la même façon dans les trois cas.</p>' + butsHtml('but', '') + mesuresHtml('', null, '')
     + '<h3 style="margin-top:22px">À quelles heures manges-tu d’habitude ?</h3><div class="grid2">' + SLOTS.map(s => fld('h-' + s, SLOTS_L[s], hhmm(HEURES_DEF.h[s]), { type: 'time' })).join('') + '</div>'
     + fld('coucher', 'Vers quelle heure te couches-tu en général ?', hhmm(HEURES_DEF.coucher), { type: 'time' })
@@ -2602,7 +2603,7 @@ FORMS.bienvenue = f => {
   if (SLOTS.some((s, i) => i && heures.h[s] <= heures.h[SLOTS[i - 1]])) return toast('Indique tes heures de repas dans l’ordre de la journée.');
   if (!canWrite()) return toast('Tes données se chargent. Réessaie dans un instant.');
   if (v.poids) mutate('body', b => { b.m = b.m || {}; b.m[TODAY] = { p: v.poids }; }, { quiet: true });
-  const prof = { v: 1, prenom: f.prenom.value.trim().slice(0, 30), sexe: 'f', but, activite: v.activite || 'debout', rythme: 'doux', adj: 0, obj: { poids: v.obj || null }, eau: 2000, famille: 1, depart: TODAY, heures, amb: ambiance()[0] };
+  const prof = { v: 1, prenom: NOM_DE_SCENE, sexe: 'f', but, activite: v.activite || 'debout', rythme: 'doux', adj: 0, obj: { poids: v.obj || null }, eau: 2000, famille: 1, depart: TODAY, heures, amb: ambiance()[0] };
   if (v.naissance) { prof.naissance = Math.round(v.naissance); prof.taille = Math.round(v.taille); }
   LS.set('tz1:sallevue:' + Sync.key, 0); UI.top = true;
   mutate('profile', p => Object.assign(p, prof));
@@ -2775,7 +2776,7 @@ const ciblesTxt = T => (!T ? '' : T.repere ? 'Repère actuel : 2 000 kcal par jo
 SHEETS.reglages = sh => {
   const p = S.profile, T = TG, suivi = p.but !== 'aucun';
   let h = '<h3 style="margin-top:14px">Ambiance</h3><p class="hint" style="margin:4px 0 10px">Les couleurs de l’appli et de tes décors.</p>' + choixAmbiance();
-  h += '<h3 style="margin-top:22px">Profil</h3>' + fld('r-prenom', 'Prénom', p.prenom || '', { c: 'reg' });
+  h += '<h3 style="margin-top:22px">Profil</h3>' + fld('r-prenom', 'Nom affiché', p.prenom || '', { c: 'reg' });
   if (suivi && p.taille) h += '<div class="grid2">' + fld('r-naissance', 'Année de naissance', p.naissance, { mode: 'numeric', c: 'reg' }) + fld('r-taille', 'Taille (cm)', p.taille, { mode: 'numeric', c: 'reg' }) + '</div>';
   h += '<h3 style="margin-top:22px">Côté poids</h3>' + sel('r-but', 'Mon choix', p.but || 'stable', BUTS.map(b => [b[0], b[1]]), 'but');
   if (p.but === 'perdre') h += sel('r-rythme', 'Rythme', RYTHMES[p.rythme] ? p.rythme : 'doux', Object.keys(RYTHMES).filter(k => k !== 'maintien' && (k !== 'date' || (p.obj && p.obj.date))).map(k => [k, RYTHMES[k][1] + (RYTHMES[k][0] ? ' (−' + Math.round(RYTHMES[k][0] * 100) + ' %)' : '')]), 'reg');

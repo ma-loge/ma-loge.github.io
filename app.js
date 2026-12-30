@@ -1499,7 +1499,7 @@ const fmtLong = iso => dateOf(iso).toLocaleDateString('fr-FR', { weekday: 'long'
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const pl = (n, un, des) => n + ' ' + (n > 1 ? des : un);
 const VIEWS = {}, ACTIONS = {}, CHANGES = {}, INPUTS = {}, FORMS = {}, SHEETS = {};
-const VERSION = '30 décembre 2026 (42e1443c)';
+const VERSION = '30 décembre 2026 (a38d92fd)';
 
 /* ---------- État ---------- */
 const S = { profile: null, plan: null, body: null, foods: null, rang: null, taches: null, chansons: null, scene: null, days: {} };
@@ -1795,6 +1795,7 @@ function closeSheet(silent, parRetour) {
   if (SHEET.url) { try { URL.revokeObjectURL(SHEET.url); } catch (e) { /* rien */ } }
   if (SHEET.ctl) { try { SHEET.ctl.abort(); } catch (e) { /* rien */ } }
   if (ENREG) arreterMicro();
+  if (DICTEE) { try { DICTEE.abort(); } catch (e) { /* rien */ } }
   SHEET = null; renderSheet(); if (!silent) scheduleRender();
   if (!retourFeuille) return;
   if (parRetour) retourFeuille = false;
@@ -2819,7 +2820,7 @@ VIEWS.taches = () => {
   const L = lesTaches(), parDom = (S.taches && S.taches.vue) === 'domaine', dom = !parDom && DOMAINE_L[UI.domaine] ? UI.domaine : '', r = rangerTaches(dom ? L.filter(t => t.dom === dom) : L, TODAY), fa = r.auj.filter(t => tacheFaite(t, TODAY)).length;
   let h = '<p class="sub num" style="margin-top:4px">' + cap(fmtLong(TODAY)) + (r.auj.length ? ' · ' + fa + ' sur ' + r.auj.length + (fa > 1 ? ' faites' : ' faite') : '') + '</p>';
   if (!L.length) return h + '<section class="carte" style="margin-top:16px"><h3>Ta liste est vide</h3><p style="margin-top:6px;max-width:62ch">Note ce que tu veux faire : une répétition, un appel pour Sensioria, une idée de chanson à creuser. Tu barres d’un geste quand c’est fait, et chaque jour où tu barres une tâche fait avancer ta tournée.</p>'
-    + '<div class="acts"><button class="btn" data-a="tache-nouv">' + ic('plus', 's') + 'Ma première tâche</button></div></section>';
+    + '<div class="acts"><button class="btn" data-a="tache-nouv">' + ic('plus', 's') + 'Ma première tâche</button>' + boutonDicter() + '</div></section>';
   h += '<div class="seg" role="group" aria-label="Rangement des tâches">' + [['moment', 'Par moment'], ['domaine', 'Par domaine']].map(o => '<button data-a="taches-vue" data-v="' + o[0] + '" aria-pressed="' + ((parDom ? 'domaine' : 'moment') === o[0]) + '">' + o[1] + '</button>').join('') + '</div>';
   if (parDom) {          // rangées par domaine : un bloc par domaine, à sa couleur ; dans chaque bloc, d'abord ce qui est pour aujourd'hui
     const reste = r.auj.map(t => [t, 'aujourd’hui']).concat(r.sem.map(t => [t, 'cette semaine']), r.tard.map(t => [t, 'plus tard']));
@@ -2834,7 +2835,7 @@ VIEWS.taches = () => {
     const bloc = (titre, a, vide) => (a.length || vide ? '<section class="sec" style="margin-top:20px"><div class="sec-h"><h2>' + titre + '</h2></div>' + (a.length ? a.map(t => tacheHtml(t)).join('') : '<p class="sub">' + vide + '</p>') + '</section>' : '');
     h += bloc('Aujourd’hui', r.auj, dom ? 'Rien pour aujourd’hui dans ce domaine.' : 'Rien de prévu aujourd’hui.') + bloc('Cette semaine', r.sem, '') + bloc('Plus tard', r.tard, '');
   }
-  h += '<div class="acts"><button class="btn" data-a="tache-nouv">' + ic('plus', 's') + 'Nouvelle tâche</button></div>';
+  h += '<div class="acts"><button class="btn" data-a="tache-nouv">' + ic('plus', 's') + 'Nouvelle tâche</button>' + boutonDicter() + '</div>';
   if (r.faites.length) h += '<details class="tbl" style="margin-top:22px"><summary>Déjà faites (' + r.faites.length + ')</summary>' + r.faites.slice(0, 40).map(t => tacheHtml(t)).join('') + '<div class="acts"><button class="btn quiet sm" data-a="taches-vider">Effacer les tâches faites</button></div></details>';
   return h;
 };
@@ -2848,13 +2849,58 @@ ACTIONS['tache-coche'] = el => {
   else if (quand === TODAY) mutate('days/' + TODAY, day => { day.tf = Math.max(0, (day.tf || 0) - 1); if (!day.tf) delete day.tf; });
   else scheduleRender();
 };
+/* Dictée : là où le navigateur sait transcrire la voix (Chrome sur Android), un micro remplit le champ à sa place.
+   La transcription est faite par le service vocal du navigateur, pas par l'appli, qui n'enregistre rien. Sur Android elle n'a pas lieu
+   sur le téléphone : la voix passe par le service vocal de Google le temps d'être transcrite, et il faut du réseau ; l'appli le dit sous le champ.
+   Le jour où le téléphone saura transcrire sur place, la dictée s'y fera (processLocally). Sans ce service, aucun micro ne s'affiche. */
+const Dictee = window.SpeechRecognition || window.webkitSpeechRecognition || null, LANGUE_DICTEE = 'fr-BE';
+let DICTEE = null, DICTEE_SUR_PLACE = false;
+if (Dictee && Dictee.available) { try { Dictee.available({ langs: [LANGUE_DICTEE], processLocally: true }).then(v => { DICTEE_SUR_PLACE = v === 'available'; }, () => {}); } catch (e) { /* rien */ } }
+const dicteeAvis = () => 'Touche le micro pour dicter.' + (DICTEE_SUR_PLACE ? '' : ' Ta voix est transcrite par le service vocal de Google.');
+const avecMicro = (champ, id) => !Dictee ? champ : champ.replace(/(<input[^>]*>)/, '<div class="avec-micro">$1<button type="button" class="micro" data-a="dicter" data-champ="' + id + '" aria-pressed="false" aria-label="Dicter">' + ic('mic') + '</button></div>')
+  .replace(/<\/div>$/, '<span class="hint" id="dictee-msg" role="status">' + dicteeAvis() + '</span></div>');
+const boutonDicter = () => (Dictee ? '<button class="btn line" data-a="tache-dicter" aria-label="Dicter une tâche">' + ic('mic', 's') + 'Dicter</button>' : '');
+ACTIONS.dicter = el => {
+  if (DICTEE) { try { DICTEE.stop(); } catch (e) { /* rien */ } return; }          // un second appui arrête l'écoute
+  if (Dictee && $('#' + el.dataset.champ)) ecouter(el.dataset.champ, LANGUE_DICTEE);
+};
+function ecouter(id, langue) {
+  const dire = t => { const m = $('#dictee-msg'); if (m) m.textContent = t; }, bouton = () => document.querySelector('.micro[data-champ="' + id + '"]'), champ = $('#' + id);
+  if (!champ) return;
+  let r; try { r = new Dictee(); } catch (e) { return dire('La dictée n’est pas disponible ici. Tu peux taper ta tâche.'); }
+  const avant = champ.value.trim(); let recu = false, erreur = null, repli = false;
+  r.lang = langue; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+  if (DICTEE_SUR_PLACE) { try { r.processLocally = true; } catch (e) { /* rien */ } }
+  r.onstart = () => { const b = bouton(); if (b) { b.setAttribute('aria-pressed', 'true'); b.setAttribute('aria-label', 'Arrêter la dictée'); } dire('Je t’écoute… Touche le micro pour arrêter.'); };
+  r.onresult = e => {
+    let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+    t = t.replace(/\s+/g, ' ').trim(); if (!t) return;
+    const c = $('#' + id); if (c) { c.value = (avant ? avant + ' ' + t : t.charAt(0).toUpperCase() + t.slice(1)).slice(0, 140); recu = true; }
+  };
+  r.onerror = e => {
+    const k = e && e.error;
+    if (k === 'language-not-supported' && langue !== 'fr-FR') { repli = true; return; }          // le français de Belgique n'est pas connu de ce téléphone : on reprend en français de France
+    erreur = k === 'aborted' ? '' : k === 'not-allowed' || k === 'service-not-allowed' ? 'Le micro n’est pas autorisé pour Tizi Ana. Autorise-le dans les réglages du téléphone, ou tape ta tâche.'
+      : k === 'network' ? 'La dictée a besoin d’une connexion. Tu peux taper ta tâche.' : k === 'no-speech' ? 'Je n’ai rien entendu. Touche le micro pour réessayer.'
+      : k === 'audio-capture' ? 'Le micro n’est pas disponible. Tu peux taper ta tâche.' : 'La dictée n’a pas marché cette fois. Tu peux taper ta tâche.';
+  };
+  r.onend = () => {
+    if (DICTEE === r) DICTEE = null;
+    if (repli && SHEET && $('#' + id)) return ecouter(id, 'fr-FR');
+    const b = bouton(); if (b) { b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Dicter'); }
+    dire(erreur || (recu ? 'C’est noté. Corrige si besoin, puis valide.' : dicteeAvis()));
+  };
+  try { r.start(); DICTEE = r; } catch (e) { dire('La dictée n’a pas pu démarrer. Tu peux taper ta tâche.'); }
+}
+/* « Dicter » sur l'écran des tâches : ouvre une nouvelle tâche et écoute tout de suite. */
+ACTIONS['tache-dicter'] = () => { if (lesTaches().length >= MAX_TACHES) return toast('Ta liste est pleine : efface des tâches faites pour en ajouter.'); openSheet('tache', {}); const b = document.querySelector('.micro[data-champ="t"]'); if (b) ACTIONS.dicter(b); };
 ACTIONS['tache-nouv'] = () => { if (lesTaches().length >= MAX_TACHES) return toast('Ta liste est pleine : efface des tâches faites pour en ajouter.'); openSheet('tache', {}); };
 ACTIONS.tache = el => openSheet('tache', { id: el.dataset.id });
 SHEETS.tache = sh => {
   const t = sh.id ? lesTaches().find(x => x.id === sh.id) : null, dim = addDays(mondayOf(TODAY), 6);
   if (sh.id && !t) return { t: 'Tâche', h: '<p class="empty">Cette tâche n’existe plus.</p>' };
   const quand = !t ? 'auj' : t.q === 'libre' ? 'libre' : t.q === 'sem' ? 'sem' : t.d <= TODAY ? 'auj' : t.d === addDays(TODAY, 1) ? 'demain' : 'date';
-  return { t: t ? 'Modifier la tâche' : 'Nouvelle tâche', h: '<form data-f="tache" id="f-tache">' + fld('t', 'Ce que tu veux faire', t ? t.t : '', { ph: 'Répétition, appel, courses…' })
+  return { t: t ? 'Modifier la tâche' : 'Nouvelle tâche', h: '<form data-f="tache" id="f-tache">' + avecMicro(fld('t', 'Ce que tu veux faire', t ? t.t : '', { ph: 'Répétition, appel, courses…' }), 't')
     + sel('dom', 'Domaine', t ? t.dom : (DOMAINE_L[UI.domaine] ? UI.domaine : 'perso'), DOMAINES)
     + '<div class="grid2">' + sel('q', 'Pour quand', quand, [['auj', 'Aujourd’hui'], ['demain', 'Demain'], ['sem', 'Cette semaine'], ['date', 'Un jour précis'], ['libre', 'Un jour, sans date']], 'tache-q')
     + '<div id="t-date"' + (quand === 'date' ? '' : ' hidden') + '>' + fld('d', 'Le', t && quand === 'date' ? t.d : addDays(TODAY, 2), { type: 'date', min: TODAY, max: addDays(TODAY, 730) }) + '</div></div>'

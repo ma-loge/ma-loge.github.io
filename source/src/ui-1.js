@@ -310,6 +310,7 @@ function closeSheet(silent, parRetour) {
   if (SHEET.url) { try { URL.revokeObjectURL(SHEET.url); } catch (e) { /* rien */ } }
   if (SHEET.ctl) { try { SHEET.ctl.abort(); } catch (e) { /* rien */ } }
   if (ENREG) arreterMicro();
+  if (DICTEE) { try { DICTEE.abort(); } catch (e) { /* rien */ } }
   SHEET = null; renderSheet(); if (!silent) scheduleRender();
   if (!retourFeuille) return;
   if (parRetour) retourFeuille = false;

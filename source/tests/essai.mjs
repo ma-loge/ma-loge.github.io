@@ -81,7 +81,21 @@ await etape('tâches', async () => {
   await bouton('Nouvelle tâche'); await page.fill('#t', 'Vocalises'); await page.selectOption('#rep', 'j'); await bouton('Ajouter');
   await voir('Répétition avec les musiciens'); await voir('Cette semaine'); await voir('chaque jour');
   await toucher('.tache .coche'); await voir('1 sur 2 faite');
+  // une couleur par domaine : la pastille porte le nom, la tâche porte la classe de son domaine
+  const pastilles = await page.$$eval('.tache', els => els.map(e => [...e.classList].find(c => c.startsWith('d-')) + ':' + (e.querySelector('.dom') || {}).textContent).join(' '));
+  if (!pastilles.includes('d-scene:Scène') || !pastilles.includes('d-sensioria:Sensioria') || !pastilles.includes('d-perso:Perso')) throw new Error('pastilles de domaine : ' + pastilles);
+  const teintes = await page.$$eval('.tache .dom', els => [...new Set(els.map(e => getComputedStyle(e).backgroundColor))].length);
+  if (teintes !== 3) throw new Error('les trois domaines devraient avoir trois couleurs, pas ' + teintes);
   await vue('taches');
+  // rangement par domaine : un bloc par domaine utilisé, gardé d'une ouverture à l'autre
+  await bouton('Par domaine');
+  const blocs = await page.$$eval('.sec-h h2', els => els.map(e => e.textContent).join('|'));
+  if (blocs !== 'Scène|Sensioria|Perso') throw new Error('blocs par domaine : ' + blocs);
+  await voir('cette semaine'); if (await page.locator('.chips').count()) throw new Error('les filtres n’ont pas lieu d’être dans le rangement par domaine');
+  await vue('taches-par-domaine');
+  await page.reload(); await page.waitForSelector('.tabbar', { timeout: 8000 }).catch(() => {}); await onglet('taches');
+  if (await page.locator('.seg button[aria-pressed="true"]').textContent() !== 'Par domaine') throw new Error('le rangement par domaine devrait être gardé');
+  await bouton('Par moment'); await voir('Cette semaine');
   await onglet('accueil'); await voir('1 sur 2 faite');
 });
 await etape('chansons', async () => {

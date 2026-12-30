@@ -176,7 +176,7 @@ VIEWS.accueil = () => {
   } else h += '<div class="row"><div class="row-m"><span class="row-t">' + (toutNote ? 'Les quatre repas du jour sont notés' : 'Plus de repas à venir aujourd’hui') + '</span><span class="sub">Ajoute un extra depuis le journal si besoin.</span></div></div>';
   h += '</div></section>';
 
-  if (afaire.length) h += '<section class="sec"><div class="sec-h"><h2>À faire aujourd’hui</h2><button class="link" data-a="go" data-tab="taches">Tout voir</button></div>' + afaire.slice(0, 3).map(tacheHtml).join('') + '</section>';
+  if (afaire.length) h += '<section class="sec"><div class="sec-h"><h2>À faire aujourd’hui</h2><button class="link" data-a="go" data-tab="taches">Tout voir</button></div>' + afaire.slice(0, 3).map(t => tacheHtml(t)).join('') + '</section>';
   return h + rappelsAvis();
 };
 

@@ -236,6 +236,7 @@ function nettoyerImport(r) {
     if (o.q !== 'libre') { o.d = dateOu(t.d) || TODAY; } if (t.rep === 'j' || t.rep === 's') o.rep = t.rep; if (dateOu(t.f)) o.f = t.f;
     return o;
   }).filter(Boolean) };
+  if (r.taches && r.taches.vue === 'domaine') taches.vue = 'domaine';          // son rangement préféré
   const c1 = (r.chansons && typeof r.chansons === 'object' ? r.chansons : {});
   const chansons = { v: 1,
     l: (Array.isArray(c1.l) ? c1.l : []).slice(0, MAX_TITRES).map(c => (c && tx(c.t, 80).trim() ? { id: idOk(c.id), t: tx(c.t, 80).trim(), e: ETAPES.map((_, i) => (Array.isArray(c.e) && c.e[i] ? 1 : 0)), n: tx(c.n, 6000), c: dateOu(c.c) || TODAY } : null)).filter(Boolean),

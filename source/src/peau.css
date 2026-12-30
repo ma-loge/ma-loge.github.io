@@ -214,7 +214,15 @@ code.k{border-radius:6px}
 .tache.fait .coche{background:var(--bouton);border-color:var(--bouton)}
 .tache .txt{flex:1;min-width:0;appearance:none;border:0;background:none;text-align:left;display:grid;gap:1px;color:var(--ink);cursor:pointer;padding:4px 0;min-height:40px;align-content:center}
 .tache .txt b{font-weight:500;overflow-wrap:anywhere;line-height:1.3}
-.tache .txt small{font-size:12px;color:var(--discret)}
+.tache .txt small{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;font-size:12px;color:var(--discret)}
+/* Une couleur par domaine : sur la pastille de la tâche, son liseré, les filtres et les titres du rangement par domaine. Le nom reste toujours écrit. */
+.d-scene{--dc:var(--d-scene)}.d-sensioria{--dc:var(--d-sensioria)}.d-chansons{--dc:var(--d-chansons)}.d-perso{--dc:var(--d-perso)}
+.tache{box-shadow:inset 5px 0 0 var(--dc,transparent);padding-left:17px}
+.dom{display:inline-block;padding:0 8px;border-radius:99px;background:var(--dc);color:var(--sur-dom);font-size:11.5px;font-weight:600;line-height:1.65}
+.tache.fait .dom{opacity:.75}
+.pt{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--dc);box-shadow:0 0 0 2px var(--carte)}
+.chip .pt{margin-right:4px}
+.sec-h h2 .pt{width:12px;height:12px;margin-right:9px;box-shadow:none}
 .tache.fait .txt b{text-decoration:line-through;color:var(--discret)}
 
 /* ---------- Chansons ---------- */

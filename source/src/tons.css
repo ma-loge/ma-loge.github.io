@@ -9,6 +9,7 @@
   --paper:var(--fond); --plane:var(--dehors); --wash:var(--carte); --ink:var(--texte); --ink2:var(--texte2); --hair:var(--trait); --base:var(--contour); --line:var(--bord); --drop:transparent;
   --bar:var(--barre); --on:var(--sur-bouton); --orange:var(--bouton); --blue:var(--accent); --yellow:var(--eclat); --focus:var(--accent); --slant:0deg;
   --font:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color-scheme:dark;
+  --d-scene:#ff9ec4; --d-sensioria:#7fe6c8; --d-chansons:#9fd0ff; --d-perso:#ffb38a; --sur-dom:#231538;          /* domaines des tâches : teintes claires sur les ambiances sombres */
 }
 :root[data-amb="a"]{
   --fond:#160f26; --dehors:#0d0818; --carte:#221737; --bord:#33254f; --contour:#4a3a70; --trait:#2c2045; --texte:#f5effd; --texte2:#c9bde0; --discret:#a596c4;
@@ -21,24 +22,28 @@
   --accent:#7a4fd6; --lien:#6a3fca; --bouton:#ffc93c; --sur-bouton:#2b1a47; --eclat:#f4b52e; --jauge:#f4b52e; --jauge-fond:#dccaf8; --barre:#ffffff; --champ:#ffffff; --eau:#4aa8ec;
   --pastille:#ffffff; --sur-pastille:#2b1a47; --pastille-bord:#ffffff; --halo:rgb(122 79 214/.2); --titre:"Fredoka","Outfit",system-ui,sans-serif;
   --s1:#7a4fd6; --s2:#e58a1f; --s3:#1f9d7a; --good:#17873a; --warn:#a66a00; --serious:#c2561c; --crit:#c62f3c; --up:#17873a; color-scheme:light;
+  --d-scene:#c92a63; --d-sensioria:#0b7a61; --d-chansons:#2f6fd6; --d-perso:#b3540f; --sur-dom:#ffffff;          /* domaines des tâches : teintes soutenues sur les ambiances claires */
 }
 :root[data-amb="d"]{
   --fond:#ffdc66; --dehors:#f6c93f; --carte:#ffffff; --bord:#f6d27a; --contour:#dba63a; --trait:#ecc04c; --texte:#3b2412; --texte2:#6b4a2a; --discret:#6e4d24;
   --accent:#d93a22; --lien:#a82a17; --bouton:#d93a22; --sur-bouton:#ffffff; --eclat:#d93a22; --jauge:#f0553c; --jauge-fond:#ffeab5; --barre:#ffffff; --champ:#ffffff; --eau:#2f95dd;
   --pastille:#ffffff; --sur-pastille:#3b2412; --pastille-bord:#ffffff; --halo:rgb(255 255 255/.75); --titre:"Fredoka","Outfit",system-ui,sans-serif;
   --s1:#d93a22; --s2:#b86e00; --s3:#0f8a6a; --good:#17873a; --warn:#9a6200; --serious:#c2561c; --crit:#c62f3c; --up:#17873a; color-scheme:light;
+  --d-scene:#c92a63; --d-sensioria:#0b7a61; --d-chansons:#2f6fd6; --d-perso:#b3540f; --sur-dom:#ffffff;          /* domaines des tâches : teintes soutenues sur les ambiances claires */
 }
 :root[data-amb="e"]{
   --fond:#ffe3ea; --dehors:#f7c9d6; --carte:#ffffff; --bord:#f7c9d6; --contour:#e3a0b6; --trait:#f3cdd8; --texte:#3d1226; --texte2:#6e3a50; --discret:#7d4b60;
   --accent:#b8205a; --lien:#a01a4e; --bouton:#b8205a; --sur-bouton:#ffffff; --eclat:#e0a528; --jauge:#e0a528; --jauge-fond:#f6cdd9; --barre:#ffffff; --champ:#ffffff; --eau:#4aa8ec;
   --pastille:#ffffff; --sur-pastille:#3d1226; --pastille-bord:#ffffff; --halo:rgb(184 32 90/.16); --titre:"Fraunces",Georgia,serif;
   --s1:#b8205a; --s2:#b7791f; --s3:#1f8a70; --good:#17873a; --warn:#a66a00; --serious:#c2561c; --crit:#c62f3c; --up:#17873a; color-scheme:light;
+  --d-scene:#c92a63; --d-sensioria:#0b7a61; --d-chansons:#2f6fd6; --d-perso:#b3540f; --sur-dom:#ffffff;          /* domaines des tâches : teintes soutenues sur les ambiances claires */
 }
 :root[data-amb="f"]{
   --fond:#d5f3ee; --dehors:#b5e3db; --carte:#ffffff; --bord:#b5e3db; --contour:#7cc9bd; --trait:#bfe6df; --texte:#0f2f36; --texte2:#2f5a61; --discret:#3f6a70;
   --accent:#0c7f76; --lien:#0a6b63; --bouton:#ff7a59; --sur-bouton:#3b1408; --eclat:#ff7a59; --jauge:#ffc83d; --jauge-fond:#bfe6df; --barre:#ffffff; --champ:#ffffff; --eau:#2f95dd;
   --pastille:#ffffff; --sur-pastille:#0f2f36; --pastille-bord:#ffffff; --halo:rgb(12 127 118/.18); --titre:"Poppins","Outfit",system-ui,sans-serif;
   --s1:#0c7f76; --s2:#d9622b; --s3:#a07a00; --good:#17873a; --warn:#946200; --serious:#c2561c; --crit:#c62f3c; --up:#17873a; color-scheme:light;
+  --d-scene:#c92a63; --d-sensioria:#0b7a61; --d-chansons:#2f6fd6; --d-perso:#b3540f; --sur-dom:#ffffff;          /* domaines des tâches : teintes soutenues sur les ambiances claires */
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}

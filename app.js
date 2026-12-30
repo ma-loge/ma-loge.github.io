@@ -1499,7 +1499,7 @@ const fmtLong = iso => dateOf(iso).toLocaleDateString('fr-FR', { weekday: 'long'
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const pl = (n, un, des) => n + ' ' + (n > 1 ? des : un);
 const VIEWS = {}, ACTIONS = {}, CHANGES = {}, INPUTS = {}, FORMS = {}, SHEETS = {};
-const VERSION = '29 décembre 2026 (cd9d4c56)';
+const VERSION = '30 décembre 2026 (42e1443c)';
 
 /* ---------- État ---------- */
 const S = { profile: null, plan: null, body: null, foods: null, rang: null, taches: null, chansons: null, scene: null, days: {} };
@@ -2658,7 +2658,7 @@ VIEWS.accueil = () => {
   } else h += '<div class="row"><div class="row-m"><span class="row-t">' + (toutNote ? 'Les quatre repas du jour sont notés' : 'Plus de repas à venir aujourd’hui') + '</span><span class="sub">Ajoute un extra depuis le journal si besoin.</span></div></div>';
   h += '</div></section>';
 
-  if (afaire.length) h += '<section class="sec"><div class="sec-h"><h2>À faire aujourd’hui</h2><button class="link" data-a="go" data-tab="taches">Tout voir</button></div>' + afaire.slice(0, 3).map(tacheHtml).join('') + '</section>';
+  if (afaire.length) h += '<section class="sec"><div class="sec-h"><h2>À faire aujourd’hui</h2><button class="link" data-a="go" data-tab="taches">Tout voir</button></div>' + afaire.slice(0, 3).map(t => tacheHtml(t)).join('') + '</section>';
   return h + rappelsAvis();
 };
 
@@ -2806,23 +2806,40 @@ CHANGES.but = el => {
 
 /* ---------- Tâches ---------- */
 const lesTaches = () => (S.taches && S.taches.l) || [];
-function tacheHtml(t) {
-  const f = tacheFaite(t, TODAY), meta = [DOMAINE_L[t.dom] || '', quandTache(t, TODAY)].filter(Boolean).join(' · ');
-  return '<div class="tache' + (f ? ' fait' : '') + '"><button class="coche" data-a="tache-coche" data-id="' + esc(t.id) + '" aria-pressed="' + f + '" aria-label="' + (f ? 'Faite, toucher pour annuler : ' : 'Barrer : ') + esc(t.t) + '">' + (f ? ic('check', 's') : '') + '</button>'
-    + '<button class="txt" data-a="tache" data-id="' + esc(t.id) + '" aria-label="Modifier : ' + esc(t.t) + '"><b>' + esc(t.t) + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</button></div>';
+/* Une tâche : sa case, son texte, puis la pastille de son domaine (à sa couleur) et le moment prévu.
+   o.sansDom : sans la pastille, quand la liste est déjà rangée par domaine ; o.quand : le moment à afficher faute de précision. */
+function tacheHtml(t, o) {
+  o = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  const f = tacheFaite(t, TODAY), dom = DOMAINE_L[t.dom] ? t.dom : 'perso', quand = quandTache(t, TODAY) || o.quand || '';
+  const meta = (o.sansDom ? '' : '<span class="dom">' + DOMAINE_L[dom] + '</span>') + (quand ? '<span>' + esc(quand) + '</span>' : '');
+  return '<div class="tache d-' + dom + (f ? ' fait' : '') + '"><button class="coche" data-a="tache-coche" data-id="' + esc(t.id) + '" aria-pressed="' + f + '" aria-label="' + (f ? 'Faite, toucher pour annuler : ' : 'Barrer : ') + esc(t.t) + '">' + (f ? ic('check', 's') : '') + '</button>'
+    + '<button class="txt" data-a="tache" data-id="' + esc(t.id) + '" aria-label="Modifier : ' + esc(t.t) + ' (' + DOMAINE_L[dom] + ')"><b>' + esc(t.t) + '</b>' + (meta ? '<small>' + meta + '</small>' : '') + '</button></div>';
 }
 VIEWS.taches = () => {
-  const L = lesTaches(), dom = DOMAINE_L[UI.domaine] ? UI.domaine : '', r = rangerTaches(dom ? L.filter(t => t.dom === dom) : L, TODAY), fa = r.auj.filter(t => tacheFaite(t, TODAY)).length;
+  const L = lesTaches(), parDom = (S.taches && S.taches.vue) === 'domaine', dom = !parDom && DOMAINE_L[UI.domaine] ? UI.domaine : '', r = rangerTaches(dom ? L.filter(t => t.dom === dom) : L, TODAY), fa = r.auj.filter(t => tacheFaite(t, TODAY)).length;
   let h = '<p class="sub num" style="margin-top:4px">' + cap(fmtLong(TODAY)) + (r.auj.length ? ' · ' + fa + ' sur ' + r.auj.length + (fa > 1 ? ' faites' : ' faite') : '') + '</p>';
   if (!L.length) return h + '<section class="carte" style="margin-top:16px"><h3>Ta liste est vide</h3><p style="margin-top:6px;max-width:62ch">Note ce que tu veux faire : une répétition, un appel pour Sensioria, une idée de chanson à creuser. Tu barres d’un geste quand c’est fait, et chaque jour où tu barres une tâche fait avancer ta tournée.</p>'
     + '<div class="acts"><button class="btn" data-a="tache-nouv">' + ic('plus', 's') + 'Ma première tâche</button></div></section>';
-  h += '<div class="chips" style="margin-top:12px" role="group" aria-label="Domaine">' + [['', 'Tout']].concat(DOMAINES).map(o => '<button class="chip" data-a="sub" data-k="domaine" data-v="' + o[0] + '" aria-pressed="' + (dom === o[0]) + '">' + o[1] + '</button>').join('') + '</div>';
-  const bloc = (titre, a, vide) => (a.length || vide ? '<section class="sec" style="margin-top:20px"><div class="sec-h"><h2>' + titre + '</h2></div>' + (a.length ? a.map(tacheHtml).join('') : '<p class="sub">' + vide + '</p>') + '</section>' : '');
-  h += bloc('Aujourd’hui', r.auj, dom ? 'Rien pour aujourd’hui dans ce domaine.' : 'Rien de prévu aujourd’hui.') + bloc('Cette semaine', r.sem, '') + bloc('Plus tard', r.tard, '');
+  h += '<div class="seg" role="group" aria-label="Rangement des tâches">' + [['moment', 'Par moment'], ['domaine', 'Par domaine']].map(o => '<button data-a="taches-vue" data-v="' + o[0] + '" aria-pressed="' + ((parDom ? 'domaine' : 'moment') === o[0]) + '">' + o[1] + '</button>').join('') + '</div>';
+  if (parDom) {          // rangées par domaine : un bloc par domaine, à sa couleur ; dans chaque bloc, d'abord ce qui est pour aujourd'hui
+    const reste = r.auj.map(t => [t, 'aujourd’hui']).concat(r.sem.map(t => [t, 'cette semaine']), r.tard.map(t => [t, 'plus tard']));
+    for (const d of DOMAINES) {
+      const a = reste.filter(x => (DOMAINE_L[x[0].dom] ? x[0].dom : 'perso') === d[0]); if (!a.length) continue;
+      const af = a.filter(x => !tacheFaite(x[0], TODAY)).length;
+      h += '<section class="sec" style="margin-top:20px"><div class="sec-h"><h2><i class="pt d-' + d[0] + '"></i>' + d[1] + '</h2><span class="sub num">' + (af ? af + ' à faire' : 'Tout est fait') + '</span></div>' + a.map(x => tacheHtml(x[0], { sansDom: true, quand: x[1] })).join('') + '</section>';
+    }
+    if (!reste.length) h += '<p class="sub" style="margin-top:20px">Rien à faire pour l’instant.</p>';
+  } else {
+    h += '<div class="chips" style="margin-top:12px" role="group" aria-label="Domaine">' + [['', 'Tout']].concat(DOMAINES).map(o => '<button class="chip' + (o[0] ? ' d-' + o[0] : '') + '" data-a="sub" data-k="domaine" data-v="' + o[0] + '" aria-pressed="' + (dom === o[0]) + '">' + (o[0] ? '<i class="pt"></i>' : '') + o[1] + '</button>').join('') + '</div>';
+    const bloc = (titre, a, vide) => (a.length || vide ? '<section class="sec" style="margin-top:20px"><div class="sec-h"><h2>' + titre + '</h2></div>' + (a.length ? a.map(t => tacheHtml(t)).join('') : '<p class="sub">' + vide + '</p>') + '</section>' : '');
+    h += bloc('Aujourd’hui', r.auj, dom ? 'Rien pour aujourd’hui dans ce domaine.' : 'Rien de prévu aujourd’hui.') + bloc('Cette semaine', r.sem, '') + bloc('Plus tard', r.tard, '');
+  }
   h += '<div class="acts"><button class="btn" data-a="tache-nouv">' + ic('plus', 's') + 'Nouvelle tâche</button></div>';
-  if (r.faites.length) h += '<details class="tbl" style="margin-top:22px"><summary>Déjà faites (' + r.faites.length + ')</summary>' + r.faites.slice(0, 40).map(tacheHtml).join('') + '<div class="acts"><button class="btn quiet sm" data-a="taches-vider">Effacer les tâches faites</button></div></details>';
+  if (r.faites.length) h += '<details class="tbl" style="margin-top:22px"><summary>Déjà faites (' + r.faites.length + ')</summary>' + r.faites.slice(0, 40).map(t => tacheHtml(t)).join('') + '<div class="acts"><button class="btn quiet sm" data-a="taches-vider">Effacer les tâches faites</button></div></details>';
   return h;
 };
+/* Le rangement choisi (par moment ou par domaine) est gardé avec ses tâches : elle le retrouve à chaque ouverture. */
+ACTIONS['taches-vue'] = el => { const v = el.dataset.v === 'domaine' ? 'domaine' : 'moment'; if (((S.taches && S.taches.vue) === 'domaine' ? 'domaine' : 'moment') === v) return; mutate('taches', x => { if (v === 'domaine') x.vue = 'domaine'; else delete x.vue; }); };
 ACTIONS['tache-coche'] = el => {
   const id = el.dataset.id, t = lesTaches().find(x => x.id === id); if (!t) return;
   const etait = tacheFaite(t, TODAY), quand = t.f, deja = (S.days[TODAY] && S.days[TODAY].tf) || 0;
@@ -3267,6 +3284,7 @@ function nettoyerImport(r) {
     if (o.q !== 'libre') { o.d = dateOu(t.d) || TODAY; } if (t.rep === 'j' || t.rep === 's') o.rep = t.rep; if (dateOu(t.f)) o.f = t.f;
     return o;
   }).filter(Boolean) };
+  if (r.taches && r.taches.vue === 'domaine') taches.vue = 'domaine';          // son rangement préféré
   const c1 = (r.chansons && typeof r.chansons === 'object' ? r.chansons : {});
   const chansons = { v: 1,
     l: (Array.isArray(c1.l) ? c1.l : []).slice(0, MAX_TITRES).map(c => (c && tx(c.t, 80).trim() ? { id: idOk(c.id), t: tx(c.t, 80).trim(), e: ETAPES.map((_, i) => (Array.isArray(c.e) && c.e[i] ? 1 : 0)), n: tx(c.n, 6000), c: dateOu(c.c) || TODAY } : null)).filter(Boolean),

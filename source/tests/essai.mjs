@@ -21,6 +21,13 @@ const base = 'http://127.0.0.1:' + serveur.address().port + '/';
 
 const nav = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-BE', timezoneId: 'Europe/Brussels', serviceWorkers: 'block' });
+// Fausse reconnaissance vocale : le navigateur d'essai n'a ni micro ni service de dictée. Elle « entend » la phrase posée dans window.__phrase.
+await ctx.addInitScript(() => {
+  window.SpeechRecognition = window.webkitSpeechRecognition = class {
+    start() { setTimeout(() => { if (this.onstart) this.onstart(); const p = window.__phrase; if (p) { const r = [{ transcript: p }]; r.isFinal = true; if (this.onresult) this.onresult({ results: [r] }); } else if (this.onerror) this.onerror({ error: 'no-speech' }); if (this.onend) this.onend(); }, 60); }
+    stop() {} abort() { if (this.onend) this.onend(); }
+  };
+});
 const page = await ctx.newPage();
 const erreurs = [], absents = [];
 page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
@@ -96,7 +103,18 @@ await etape('tâches', async () => {
   await page.reload(); await page.waitForSelector('.tabbar', { timeout: 8000 }).catch(() => {}); await onglet('taches');
   if (await page.locator('.seg button[aria-pressed="true"]').textContent() !== 'Par domaine') throw new Error('le rangement par domaine devrait être gardé');
   await bouton('Par moment'); await voir('Cette semaine');
-  await onglet('accueil'); await voir('1 sur 2 faite');
+  // dictée (reconnaissance vocale simulée) : « Dicter » ouvre une nouvelle tâche et le micro remplit le champ
+  await page.evaluate(() => { window.__phrase = 'acheter des cordes de guitare'; });
+  await bouton('Dicter une tâche'); await page.waitForTimeout(300);
+  if (await page.inputValue('#t') !== 'Acheter des cordes de guitare') throw new Error('dictée : le champ contient « ' + await page.inputValue('#t') + ' »');
+  if (!(await page.locator('#dictee-msg').textContent()).includes('C’est noté')) throw new Error('dictée : message « ' + await page.locator('#dictee-msg').textContent() + ' »');
+  await vue('tache-dictee'); await bouton('Ajouter'); await voir('Acheter des cordes de guitare');
+  // rien entendu : l'appli le dit et le champ reste vide
+  await page.evaluate(() => { window.__phrase = ''; });
+  await bouton('Nouvelle tâche'); await page.locator('.sheet .micro').click(); await page.waitForTimeout(300);
+  if (!(await page.locator('#dictee-msg').textContent()).includes('rien entendu') || await page.inputValue('#t')) throw new Error('dictée sans voix : « ' + await page.locator('#dictee-msg').textContent() + ' »');
+  await toucher('.sheet [data-a="close"]');
+  await onglet('accueil'); await voir('1 sur 3 faite');
 });
 await etape('chansons', async () => {
   await onglet('chansons'); await voir('Mon premier album'); await vue('chansons-vide');
@@ -150,7 +168,7 @@ await etape('sauvegarde : export puis import', async () => {
   await toucher('#gear'); await bouton('Importer'); await page.fill('#import-t', data); await bouton('Lire ce texte'); await voir('Vérifie avant d’importer'); await vue('import'); await bouton('Importer'); await page.waitForTimeout(400);
   await voir('Bonjour Tizi Ana'); await voir('Salle 3 sur 7');
   const apres = await page.evaluate(() => JSON.parse(localStorage.getItem('tz1:local')).S);
-  if (apres.taches.l.length !== 3 || apres.chansons.l.length !== 1 || apres.chansons.idees.length !== 2 || !apres.scene.a['haut:mauve']) throw new Error('import incomplet : ' + JSON.stringify([apres.taches.l.length, apres.chansons.l.length, apres.chansons.idees.length, apres.scene.a]));
+  if (apres.taches.l.length !== 4 || apres.chansons.l.length !== 1 || apres.chansons.idees.length !== 2 || !apres.scene.a['haut:mauve']) throw new Error('import incomplet : ' + JSON.stringify([apres.taches.l.length, apres.chansons.l.length, apres.chansons.idees.length, apres.scene.a]));
 });
 await etape('second parcours : sans parler de poids dès le départ', async () => {
   const c2 = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'fr-BE', timezoneId: 'Europe/Brussels', serviceWorkers: 'block' }), p2 = await c2.newPage();
